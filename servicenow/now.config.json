@@ -1,0 +1,6 @@
+{
+  "scope": "x_snc_lp_entitle",
+  "scopeId": "c306462eb4f64b28ad4a27d7535718b8",
+  "name": "Entitlement Evidence",
+  "tsconfigPath": "./src/server/tsconfig.json"
+}
