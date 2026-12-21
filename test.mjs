@@ -126,3 +126,21 @@ test('fabric adapter refuses unbound, wrong-owner, stale and ambiguous evidence'
   copies=2;
   assert.throws(()=>engine.fabric('test'),/ambiguous/);
 });
+
+test('native lookup refuses other owners, malformed ids and missing roles without leaking evidence',()=>{
+  const code=readFileSync('servicenow/src/server/DecisionLookup.server.js','utf8');
+  let allowed=true, own=true, reads=0;
+  const ctx={Class:{create:()=>function(){}},gs:{hasRole:()=>allowed},
+    DecisionEngine:class {read(){reads++;return {own,result:{decision:'TEST',source:'simulation',evidence:'private'}}}}};
+  runInNewContext(code,ctx);
+  const service=new ctx.DecisionLookup(), id='a'.repeat(32);
+  assert.equal(service.lookup('bad'),'UNAVAILABLE');
+  allowed=false;
+  assert.equal(service.lookup(id),'UNAVAILABLE');
+  assert.equal(reads,0);
+  allowed=true;
+  own=false;
+  assert.equal(service.lookup(id),'UNAVAILABLE');
+  own=true;
+  assert.deepEqual(JSON.parse(JSON.stringify(service.lookup(id))),{decision:'TEST',source:'simulation',advisory:true});
+});

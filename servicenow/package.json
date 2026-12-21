@@ -1,7 +1,7 @@
 {
   "name": "sn-entitlement-evidence",
-  "version": "0.1.2",
-  "description": "Editorial Replay",
+  "version": "0.2.1",
+  "description": "Entitlement Evidence",
   "license": "UNLICENSED",
   "imports": {
     "#now:*": "./@types/servicenow/fluent/*/index.js"

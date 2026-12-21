@@ -98,6 +98,7 @@ RestApi({
  $id:Now.ID['decision-api'],name:'Decision service',serviceId:'decisions',active:true,
  consumes:'application/json',produces:'application/json',
  routes:[
+   {$id:Now.ID['lookup'],name:'Own decision',method:'POST',path:'/lookup',authentication:true,authorization:true,enforceAcl:[invoke],script:Now.include('../server/lookup.server.js')},
    {$id:Now.ID['decide'],name:'Run and review',method:'POST',path:'/run',authentication:true,authorization:true,enforceAcl:[invoke],script:Now.include('../server/run.server.js')},
    {$id:Now.ID['protocol'],name:'Read-only MCP',method:'POST',path:'/mcp',authentication:true,authorization:true,enforceAcl:[invoke],script:Now.include('../server/mcp.server.js')}
  ]
@@ -135,3 +136,6 @@ AiAgenticWorkflow({
     versions:[{name:'Read-only analysis',number:1,state:'published',
         instructions:'Delegate the supplied JSON to the only member. Require its evaluation tool. Return the decision and evidence as simulation only. Do not perform any actions.'}]
 })
+
+ScriptInclude({$id:Now.ID['decision-lookup'], name:'DecisionLookup',active:true,accessibleFrom:'package_private',
+ script:Now.include('../server/DecisionLookup.server.js')})

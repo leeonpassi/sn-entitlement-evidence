@@ -50,6 +50,11 @@ body={'action':'submit','source':'simulation','key':uuid.uuid4().hex,'input':dat
 record=post('run',body)['result']
 assert record['result']['decision']=='DISPUTED'
 assert post('run',body)['result']==record
+lookup=post('lookup',{'run_id':record['id']})['result']
+assert lookup==dict(decision=record['result']['decision'], source='simulation', advisory=True)
+post('lookup',{'run_id':'bad'},404)
+post('lookup',{'run_id':record['id'],'action':'review'},404)
+print('Verified owner lookup, malformed id and extra field refusal')
 assert post('run',{'action':'read','id':record['id']})['result']==record
 post('run',{**body,'input':{}},409)
 post('run',{'action':'review','verdict':'accept','id':record['id']},409)
