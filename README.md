@@ -16,7 +16,11 @@ The **Entitlement Evidence Verification** workflow delegates to a read-only AI A
 
 Open `/x_snc_lp_entitle_workbench.do` on your installed instance. The React page evaluates synthetic inputs locally and keeps ten results in memory. It never approves a run. Use [the sample](sample.json) in the workbench or API.
 
-Evaluate north C2 to surface a dispute. Switch to C1 for agreement, C3 for stale billing or C4 for missing data. South C1 resolves against different evidence. Missing or conflicting rows suppress the recommended tier.
+### Try the workbench
+
+Start with **Conflicting tiers**. North C2 shows premium in CRM and expired in billing. Select C1 to confirm premium, then switch to South to see why the same contract number can produce a different tier. C3 and C4 demonstrate outdated and missing evidence.
+
+The recommendation updates immediately. Use **Recent comparisons** to revisit an input or **Advanced** to apply custom JSON. **Save simulation** creates a separate ServiceNow snapshot. It never executes the proposed business action.
 
 The synthetic connector calculates observation times relative to the run. A real Workflow Data Fabric adapter must derive tenant from verified identity, enforce row and field ACLs, and freeze observed evidence on ingestion. The demo tenant selector is a simulation. Only synthetic data belongs here. No customer entitlements are changed.
 

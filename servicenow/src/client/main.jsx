@@ -1,73 +1,285 @@
-import React,{useState} from 'react';
-import {createRoot} from 'react-dom/client';
-import {evaluate,policy} from './policy.js';
-import sample from './sample.json';
+import React, { useState } from "react";
+import { createRoot } from "react-dom/client";
+import { evaluate, policy } from "./policy.js";
+import sample from "./sample.json";
+import {
+  title,
+  question,
+  role,
+  examples,
+  Workspace,
+  explain,
+  icon,
+  endpoint,
+} from "./scenario.jsx";
+import { css } from "./styles.js";
 
-const title='Entitlement Evidence';
-const guide='Compare CRM and billing observations. Try C1 for agreement, C2 for a dispute, C3 for stale evidence or C4 for missing data.';
-const format=value=>JSON.stringify(value,null,2);
-const initial=format(sample);
-function ServerPanel({text}){
- const [message,show]=useState('');
- const [id,setId]=useState('');
- const [busy,setBusy]=useState(false);
- async function invoke(action,verdict){
-   setBusy(true);
-   try{
-     const body=action==='submit'?{action,key:crypto.randomUUID(),input:JSON.parse(text),source:'simulation'}:{action,id,verdict};
-     const res=await fetch('/api/x_snc_lp_entitle/decisions/run',{method:'POST',
-       headers:{'Content-Type':'application/json','X-UserToken':window.g_ck},body:JSON.stringify(body)});
-     const data=await res.json();
-     if(!res.ok)throw Error(data.result?.error||data.error?.message||'Request denied');
-     const run=data.result||data;
-     setId(run.id);
-     show(format(run));
-   }catch(e){show(e.message);}
-   finally{setBusy(false);}
- }
- return <article><h2>Instance evidence</h2>
-  <p>Save a synthetic run with your ServiceNow identity. Simulations cannot be approved.</p>
-  <button disabled={busy} onClick={()=>invoke('submit')}>Save simulation</button>
-  <input aria-label="Run ID" value={id} onChange={e=>setId(e.target.value)} placeholder="Run ID" style={{width:'32ch',padding:10}}/>
-  <button disabled={busy||!id} onClick={()=>invoke('read')}>Retrieve</button>
-  <button disabled={busy||!id} onClick={()=>invoke('review','reject')}>Reject as reviewer</button>
-  {message&&<pre aria-live="polite">{message}</pre>}
- </article>
+const format = (value) => JSON.stringify(value, null, 2);
+function check(input) {
+  const time = Date.now();
+  const result = evaluate(input, time);
+  explain(input, result);
+  return { input, result, time };
 }
-
-function App(){
- const [text,setText]=useState(initial);
- const [history,setHistory]=useState([]);
- const [error,setError]=useState('');
- function run(raw){
-   try{
-     const result=evaluate(JSON.parse(raw),Date.now());
-     setHistory(old=>[{raw,...result},...old].slice(0,10));
-     setError('');
-   }catch{setError('Invalid fixture. Restore the sample or check the input fields.');}
- }
- const latest=history[0];
- return <main>
-  <style>{`
-   *{box-sizing:border-box}body{margin:0;background:#f1f5f7;color:#102d3a;font:16px/1.55 system-ui}
-   main{max-width:1220px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(30px,5vw,56px);letter-spacing:-.04em;margin:10px 0}
-   small{letter-spacing:.12em;font-weight:bold;color:#096959}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:20px}
-   article{padding:24px;border-radius:16px;background:white;border:1px solid #d8e1e5;min-width:0}
-   textarea,pre{font:14px/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere;width:100%;background:#f4f8fa;border:0;border-radius:8px;padding:15px;max-height:440px;overflow:auto}
-   textarea{height:340px}button,a{display:inline-block;background:#075e57;color:white;padding:11px 17px;border:none;border-radius:9px;margin:6px 8px 6px 0;cursor:pointer;text-decoration:none;font:inherit}
-   button+button{color:#123746;background:#dfebef}h2{margin-top:0}p{max-width:780px}
-  `}</style>
-  <small>DECISION LAB / {policy.toUpperCase()}</small><h1>{title}</h1>
-  <p>{guide}</p>
-  <section><article><h2>Scenario</h2><textarea aria-label="Scenario JSON" value={text} onChange={e=>setText(e.target.value)}/>
-  <button onClick={()=>run(text)}>Evaluate</button><button onClick={()=>{setText(initial);run(initial)}}>Restore sample</button>
-  {error&&<p role="alert">{error}</p>}</article>
-  <article aria-live="polite"><h2>{latest?latest.decision:'Decision evidence'}</h2>
-  {latest?<><small>{latest.eligible?'ELIGIBLE FOR REVIEW':'REQUIRES INVESTIGATION'}</small>
-  {latest.raw!==text&&<p>Input changed. Evaluate again to refresh.</p>}<pre>{format(latest.evidence)}</pre></>:<p>Evaluate the sample, change a fact and compare the decision.</p>}</article></section>
-  <ServerPanel text={text}/><h3>Session history</h3>{history.map((r,i)=><button key={i} onClick={()=>{setText(r.raw);run(r.raw)}}>Replay {history.length-i} · {r.decision}</button>)}
-  <p>Synthetic preview runs in this browser. For an audited submission, copy the JSON into a new request. The outbound connector starts disabled.</p>
-  <a href="/x_snc_lp_entitle_request.do?sys_id=-1">New request ↗</a>
- </main>;
+function Records({ input }) {
+  const [id, setId] = useState("");
+  const [saved, setSaved] = useState(null);
+  const [busy, wait] = useState(false);
+  const [message, tell] = useState("");
+  async function invoke(action) {
+    wait(true);
+    tell("");
+    try {
+      const body =
+        action === "submit"
+          ? { action, key: crypto.randomUUID(), input, source: "simulation" }
+          : { action, id, verdict: "reject" };
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-UserToken": window.g_ck,
+        },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      const run = data.result || data;
+      if (!res.ok || !run.id) throw Error(run.error);
+      setSaved(run);
+      setId(run.id);
+      tell(
+        action === "submit"
+          ? "Simulation saved."
+          : action === "review"
+            ? "Rejection recorded."
+            : "Snapshot retrieved.",
+      );
+    } catch (e) {
+      tell(
+        {
+          missing: "Check the snapshot ID and your access.",
+          denied: "Your role does not allow this action.",
+          blocked: "Only another reviewer can reject a pending run.",
+        }[e.message] || "Request failed. Check your session and access.",
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <section className="records">
+      <div className="spread">
+        <div>
+          <h2>Saved decisions</h2>
+          <p>
+            Save a copy to ServiceNow for review. Simulations cannot be
+            approved.
+          </p>
+        </div>
+        <button
+          className="primary"
+          disabled={busy}
+          onClick={() => invoke("submit")}
+        >
+          Save simulation
+        </button>
+      </div>
+      <details open={saved ? true : undefined}>
+        <summary>Find a saved decision</summary>
+        <div className="line">
+          <input
+            aria-label="Snapshot ID"
+            placeholder="Paste a snapshot ID"
+            value={id}
+            disabled={busy}
+            onChange={(e) => {
+              setId(e.target.value.trim());
+              setSaved(null);
+              tell("");
+            }}
+          />
+          <button
+            disabled={busy || !/^[a-f0-9]{32}$/.test(id)}
+            onClick={() => invoke("read")}
+          >
+            Retrieve
+          </button>
+        </div>
+        {saved && (
+          <>
+            <p>
+              Saved snapshot · {saved.result.decision} · {saved.result.source} ·{" "}
+              {saved.verdict}
+            </p>
+            {saved.own === false && saved.verdict === "pending" && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm("Reject this saved decision?"))
+                    invoke("review");
+                }}
+              >
+                Reject as reviewer
+              </button>
+            )}
+            <details>
+              <summary>Stored evidence</summary>
+              <pre>{format(saved)}</pre>
+            </details>
+          </>
+        )}
+      </details>
+      <div role="status">{busy ? "Contacting ServiceNow…" : message}</div>
+    </section>
+  );
 }
-createRoot(document.getElementById('root')).render(<App/>);
+function App() {
+  const [history, set] = useState(() => [check(sample)]);
+  const [raw, edit] = useState(format(sample));
+  const [error, warn] = useState("");
+  const { input, result, time } = history[0];
+  const [heading, why, next, metrics] = explain(input, result);
+  const select = (data) => {
+    try {
+      const item = check(data);
+      set((old) => [item, ...old].slice(0, 10));
+      edit(format(data));
+      warn("");
+    } catch {
+      warn(
+        "Check the fields and try again. The last valid example is still displayed.",
+      );
+    }
+  };
+  const active = examples.findIndex(
+    ([, data]) => format(data) === format(input),
+  );
+  return (
+    <>
+      <style>{css}</style>
+      <header>
+        <div className="spread wrap">
+          <strong>
+            <span className="logo">◈</span> Decision lab
+          </strong>
+          <span className="mode">● &nbsp; Simulation</span>
+        </div>
+      </header>
+      <main className="wrap">
+        <div className="intro">
+          <div className="mark">
+            <svg
+              width="32"
+              height="32"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d={icon} />
+            </svg>
+          </div>
+          <div>
+            <small>{role}</small>
+            <h1>{title}</h1>
+          </div>
+        </div>
+        <p className="question">{question}</p>
+        <div className="choices" role="group" aria-label="Try a scenario">
+          {examples.map(([name, data], i) => (
+            <button
+              key={name}
+              aria-pressed={active === i}
+              onClick={() => select(data)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="grid">
+          <section>
+            <Workspace {...{ input, result, time, select }} />
+          </section>
+          <aside aria-live="polite">
+            <div
+              className={"outcome " + (result.eligible ? "good" : "attention")}
+            >
+              <div className="spread">
+                <small>Recommendation</small>
+                <b className="badge">{result.decision}</b>
+              </div>
+              <h2>{heading}</h2>
+              <p>{why}</p>
+            </div>
+            <div className="facts">
+              {metrics.map(([name, value]) => (
+                <div className="spread row" key={name}>
+                  <span>{name}</span>
+                  <strong>{value}</strong>
+                </div>
+              ))}
+              <div className="next">
+                <small>Next step</small>
+                <p>{next}</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+        <p className="note">
+          Changes update the recommendation instantly. This demo uses synthetic
+          data and takes no business action.
+        </p>
+        <Records input={input} />
+        <section>
+          <details>
+            <summary>Recent comparisons ({history.length})</summary>
+            {history.map((item, i) => (
+              <button key={i} onClick={() => select(item.input)}>
+                {examples.find(
+                  ([, v]) => format(v) === format(item.input),
+                )?.[0] || "Custom"}{" "}
+                · {item.result.decision}
+              </button>
+            ))}
+          </details>
+          <details>
+            <summary>Advanced · Edit JSON and inspect evidence</summary>
+            <p>
+              Only applied changes appear above or get saved. Use synthetic data
+              only.
+            </p>
+            <textarea
+              aria-label="Scenario JSON"
+              value={raw}
+              onChange={(e) => edit(e.target.value)}
+            />
+            <button
+              className="primary"
+              onClick={() => {
+                try {
+                  select(JSON.parse(raw));
+                } catch {
+                  warn("Invalid JSON. Fix the syntax or restore the sample.");
+                }
+              }}
+            >
+              Apply JSON
+            </button>{" "}
+            <button onClick={() => select(sample)}>Restore sample</button>
+            {error && <p role="alert">{error}</p>}
+            <pre>{format(result)}</pre>
+            <a href="/x_snc_lp_entitle_request.do?sys_id=-1">
+              Open request form ↗
+            </a>
+          </details>
+        </section>
+        <footer>
+          {policy} · Last ten comparisons stay in this tab until reload.
+        </footer>
+      </main>
+    </>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);
