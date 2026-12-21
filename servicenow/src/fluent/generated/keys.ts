@@ -49,6 +49,10 @@ declare global {
                         table: 'sys_module'
                         id: '4f60264d72c347ee9c3a86323f663e64'
                     }
+                    'page-access': {
+                        table: 'sys_security_acl'
+                        id: '220eea0f8dd94776a1218959482321cd'
+                    }
                     src_server_dispatch_server_js: {
                         table: 'sys_module'
                         id: '917883792b3f45f0950c497eea6b8e23'
@@ -59,6 +63,14 @@ declare global {
                     }
                 }
                 composite: [
+                    {
+                        table: 'sn_glider_source_artifact_m2m'
+                        id: '2b9d47b3bf9a4dfdb3a8ed3fef5edcd2'
+                        key: {
+                            application_file: 'a72291d003334c839096614adf5c51d2'
+                            source_artifact: 'fa51104df82d416c96f4649a82c71e7e'
+                        }
+                    },
                     {
                         table: 'sys_dictionary'
                         id: '2d33d41248eb48008aa5deefb3b0c1e5'
@@ -155,6 +167,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sn_glider_source_artifact_m2m'
+                        id: '94042eee0fe246a0b9a4984081473d2b'
+                        key: {
+                            application_file: 'b0dac88dbf3340318d332b6f7e174622'
+                            source_artifact: 'fa51104df82d416c96f4649a82c71e7e'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: 'a574eafcb5214c15b4ba50e59dd0e1c3'
                         key: {
@@ -186,6 +206,27 @@ declare global {
                     },
                     {
                         table: 'sys_security_acl_role'
+                        id: 'b17164dcd0f24811bad81c071421f3f4'
+                        key: {
+                            sys_security_acl: '220eea0f8dd94776a1218959482321cd'
+                            sys_user_role: {
+                                id: '341f60340f7e442595a54986f6a1cc3d'
+                                key: {
+                                    name: 'x_snc_lp_entitle.requester'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sn_glider_source_artifact_m2m'
+                        id: 'b1e020e03bca4b71894d02314fdb9438'
+                        key: {
+                            application_file: 'bc7f4e00b6ea40daa2fec9cfcdb22e24'
+                            source_artifact: 'fa51104df82d416c96f4649a82c71e7e'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
                         id: 'b30a2e37e2274336a6381018f6b9e787'
                         key: {
                             sys_security_acl: '6bd86ed02a46461bbcdb75fa1102017c'
@@ -195,6 +236,14 @@ declare global {
                                     name: 'x_snc_lp_entitle.requester'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sn_glider_source_artifact_m2m'
+                        id: 'b5328a82f6704c3da6293f99fe00f787'
+                        key: {
+                            application_file: '655407c430bf4db8916aa9df4db0a3bf'
+                            source_artifact: 'fa51104df82d416c96f4649a82c71e7e'
                         }
                     },
                     {
@@ -232,6 +281,21 @@ declare global {
                         key: {
                             name: 'x_snc_lp_entitle_request'
                             element: 'payload'
+                        }
+                    },
+                    {
+                        table: 'sn_glider_source_artifact_m2m'
+                        id: 'f960852e627645f09242c8246d3269b8'
+                        key: {
+                            application_file: 'aa47158350ae4dbf9e7dda4459bd1f29'
+                            source_artifact: 'fa51104df82d416c96f4649a82c71e7e'
+                        }
+                    },
+                    {
+                        table: 'sn_glider_source_artifact'
+                        id: 'fa51104df82d416c96f4649a82c71e7e'
+                        key: {
+                            name: 'x_snc_lp_entitle_workbench.do - BYOUI Files'
                         }
                     },
                 ]

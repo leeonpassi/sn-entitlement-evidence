@@ -1,3 +1,4 @@
+import page from '../client/index.html'
 import { UiPage, Acl, ApplicationMenu, BusinessRule, Record, RestMessage, Role, StringColumn, Table } from '@servicenow/sdk/core'
 
 export const requester = Role({
@@ -52,10 +53,12 @@ BusinessRule({
 
 UiPage({
     $id: Now.ID['workbench'], endpoint: 'x_snc_lp_entitle_workbench.do',
-    direct: true, html: Now.include('../client/index.html')
+    direct: true, html: page
 })
 Record({
     $id: Now.ID['launch'], table: 'sys_app_module',
     data: { title: 'Workbench', application: menu, link_type: 'DIRECT',
             query: 'x_snc_lp_entitle_workbench.do', roles: ['x_snc_lp_entitle.requester'], active: true, order: 50 },
 })
+
+Acl({ $id: Now.ID['page-access'], type: 'ui_page', name: 'x_snc_lp_entitle_workbench', operation: 'read', roles: [requester] })
