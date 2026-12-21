@@ -7,6 +7,34 @@ const title='Entitlement Evidence';
 const guide='Compare CRM and billing observations. Try C1 for agreement, C2 for a dispute, C3 for stale evidence or C4 for missing data.';
 const format=value=>JSON.stringify(value,null,2);
 const initial=format(sample);
+function ServerPanel({text}){
+ const [message,show]=useState('');
+ const [id,setId]=useState('');
+ const [busy,setBusy]=useState(false);
+ async function invoke(action,verdict){
+   setBusy(true);
+   try{
+     const body=action==='submit'?{action,key:crypto.randomUUID(),input:JSON.parse(text),source:'simulation'}:{action,id,verdict};
+     const res=await fetch('/api/x_snc_lp_entitle/decisions/run',{method:'POST',
+       headers:{'Content-Type':'application/json','X-UserToken':window.g_ck},body:JSON.stringify(body)});
+     const data=await res.json();
+     if(!res.ok)throw Error(data.result?.error||data.error?.message||'Request denied');
+     const run=data.result||data;
+     setId(run.id);
+     show(format(run));
+   }catch(e){show(e.message);}
+   finally{setBusy(false);}
+ }
+ return <article><h2>Instance evidence</h2>
+  <p>Save a synthetic run with your ServiceNow identity. Simulations cannot be approved.</p>
+  <button disabled={busy} onClick={()=>invoke('submit')}>Save simulation</button>
+  <input aria-label="Run ID" value={id} onChange={e=>setId(e.target.value)} placeholder="Run ID" style={{width:'32ch',padding:10}}/>
+  <button disabled={busy||!id} onClick={()=>invoke('read')}>Retrieve</button>
+  <button disabled={busy||!id} onClick={()=>invoke('review','reject')}>Reject as reviewer</button>
+  {message&&<pre aria-live="polite">{message}</pre>}
+ </article>
+}
+
 function App(){
  const [text,setText]=useState(initial);
  const [history,setHistory]=useState([]);
@@ -37,7 +65,7 @@ function App(){
   <article aria-live="polite"><h2>{latest?latest.decision:'Decision evidence'}</h2>
   {latest?<><small>{latest.eligible?'ELIGIBLE FOR REVIEW':'REQUIRES INVESTIGATION'}</small>
   {latest.raw!==text&&<p>Input changed. Evaluate again to refresh.</p>}<pre>{format(latest.evidence)}</pre></>:<p>Evaluate the sample, change a fact and compare the decision.</p>}</article></section>
-  <h3>Session history</h3>{history.map((r,i)=><button key={i} onClick={()=>{setText(r.raw);run(r.raw)}}>Replay {history.length-i} · {r.decision}</button>)}
+  <ServerPanel text={text}/><h3>Session history</h3>{history.map((r,i)=><button key={i} onClick={()=>{setText(r.raw);run(r.raw)}}>Replay {history.length-i} · {r.decision}</button>)}
   <p>Synthetic preview runs in this browser. For an audited submission, copy the JSON into a new request. The outbound connector starts disabled.</p>
   <a href="/x_snc_lp_entitle_request.do?sys_id=-1">New request ↗</a>
  </main>;

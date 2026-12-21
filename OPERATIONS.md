@@ -2,6 +2,8 @@
 
 ## Platform
 
+See [instance integrations](INTEGRATIONS.md) for the native ledger and agent. The outbound request adapter and Docker API below are independent of that ledger.
+
 Scope `x_snc_lp_entitle`. Assign `x_snc_lp_entitle.requester` to a sandbox tester. Requests permit create and own-record read with explicit write and delete restrictions. The insert rule resets caller-supplied results. Preview uses public synthetic fixtures only. Validate non-admin permissions separately.
 
 Outbound traffic defaults off. For a connected test, expose the service privately behind authenticated TLS. Set the named REST message **Entitlement Evidence** and its submit method to the gateway /v1/runs route. Inject the writer bearer through a managed credential or proxy, never a script. Set `x_snc_lp_entitle.enabled` to true only after connectivity and identity checks. Submit sample.json in the payload field. Expect queued then complete with trace ID. Disabled requests become held. A failed request needs reconciliation by sys_id before resubmission. There is no automatic retry.

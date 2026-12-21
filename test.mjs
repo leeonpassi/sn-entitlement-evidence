@@ -74,3 +74,55 @@ test('freshness, disagreement, tenant partition and missing rows',()=>{
  assert.equal(evaluate({tenant:'south',contract:'C1'},Date.now()).evidence.tier,'standard');
  assert.throws(()=>evaluate({...sample,tier:'premium'},Date.now()));
 });
+
+function engineContext(roles=true){
+  const ctx={Class:{create:()=>function(){}},gs:{hasRole:()=>roles,getUserID:()=> 'tester',getProperty:()=>''}};
+  runInNewContext(readFileSync('servicenow/src/server/engine.server.js','utf8'),ctx);
+  return ctx;
+}
+
+test('Studio script and server agree with the policy, and reject unauthorized calls',()=>{
+  const script=readFileSync('servicenow/src/server/agent.server.js','utf8');
+  for(const allowed of [true,false]){
+    const ctx=engineContext(allowed);
+    ctx.inputs={scenario:JSON.stringify(sample)};
+    const result=runInNewContext(script,ctx);
+    if(allowed){
+      assert.equal(result.decision,evaluate(sample,Date.now()).decision);
+      assert.equal(result.source,'simulation');
+    }else assert.ok(result.error);
+    ctx.inputs.scenario='broken';
+    assert.ok(runInNewContext(script,ctx).error);
+  }
+});
+test('fabric adapter refuses unbound, wrong-owner, stale and ambiguous evidence',()=>{
+  const ctx=engineContext();
+  const engine=new ctx.DecisionEngine();
+  assert.throws(()=>engine.fabric('test'),/unmapped/);
+  ctx.gs.getProperty=()=> 'df_lab';
+  const row={subject_id:'tester',evidence_key:'test',payload_json:JSON.stringify(sample),observed_at:'fresh'};
+  let copies=1;
+  ctx.GlideDateTime=class{
+    constructor(stamp){this.time=stamp==='old'?0:100000000}
+    isValid(){return true}
+    getNumericValue(){return this.time}
+  };
+  ctx.GlideRecordSecure=class{
+    n=0;
+    isValid(){return true}
+    isValidField(k){return k in row}
+    addQuery(){}
+    setLimit(n){assert.equal(n,2)}
+    query(){}
+    next(){return this.n++<copies}
+    getValue(k){return row[k]}
+  };
+  assert.equal(JSON.stringify(engine.fabric('test').input),JSON.stringify(sample));
+  row.subject_id='other';
+  assert.throws(()=>engine.fabric('test'),/missing/);
+  row.subject_id='tester';
+  row.observed_at='old';
+  assert.throws(()=>engine.fabric('test'),/stale/);
+  copies=2;
+  assert.throws(()=>engine.fabric('test'),/ambiguous/);
+});
