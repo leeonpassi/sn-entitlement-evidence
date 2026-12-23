@@ -1,3 +1,13 @@
+# Entitlement Evidence Live
+
+Determine whether two current contract records support service entitlement.
+
+**[Download ServiceNow update set](https://github.com/leeonpassi/sn-entitlement-evidence/releases/download/live-v1.0.0/x_snc_wf_entitle.xml)** · [Installation and workflow guide](live/README.md) · [Source](live/)
+
+Import the XML in a development instance, preview and commit, then open **Entitlement Evidence → Live workspace**. The scoped app runs on ServiceNow and saves review outcomes. The earlier project below is separate and is not required for this release.
+
+---
+
 # Entitlement Evidence
 
 [![Verify](https://github.com/leeonpassi/sn-entitlement-evidence/actions/workflows/check.yml/badge.svg)](https://github.com/leeonpassi/sn-entitlement-evidence/actions/workflows/check.yml)
